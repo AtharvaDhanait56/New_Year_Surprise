@@ -73,5 +73,5 @@ export default defineConfig({
       })
     }
   }],
-  build:{rollupOptions:{input:'view.html'}}
+  build:{rollupOptions:{input:{studio:'index.html',view:'view.html'}}}
 })

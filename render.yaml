@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: midnight-studio
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: NODE_VERSION
+        value: 22.16.0
+    disk:
+      name: studio-data
+      mountPath: /var/data
+      sizeGB: 1

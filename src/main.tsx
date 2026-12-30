@@ -101,7 +101,7 @@ function App(){
     try{
       await send('/api/delete-person','POST',{id,workspace:next})
       setWorkspace(next);setCopied(false)
-      setNotice('Person deleted locally. Upload the rebuilt site to remove their hosted page.')
+      setNotice('')
     }catch{setNotice('Could not delete the person. Reload the workspace and try again.')}
     finally{setBusy(false)}
   }

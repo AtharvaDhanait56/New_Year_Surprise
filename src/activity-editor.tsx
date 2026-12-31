@@ -12,7 +12,7 @@ export function ActivityEditor({value,onChange}:{value?:ActivityConfig;onChange:
     <div className="activityfield">
       <h3>When activities appear</h3>
       <p className="muted">Chance is rolled independently for each activity when the surprise opens.</p>
-      {([['notes','Reveal cards'],['quiz','Personal quiz'],['wish','Wish ritual']] as const).map(([key,label])=>
+      {([['notes','Reveal cards'],['quiz','Personal quiz']] as const).map(([key,label])=>
         <label key={key}>{label}<select value={config.availability?.[key]||'always'}
           onChange={e=>update({availability:{notes:'always',quiz:'always',wish:'always',...config.availability,[key]:e.target.value as ActivityAvailability}})}>
           <option value="chance">Show by chance</option><option value="always">Always show</option><option value="never">Never show</option>
@@ -43,6 +43,5 @@ export function ActivityEditor({value,onChange}:{value?:ActivityConfig;onChange:
         <button className="secondary" disabled={config.quiz.length>=8} onClick={()=>update({quiz:[...config.quiz,{id:crypto.randomUUID(),question:'',options:['','',''],answer:0}]})}><Plus size={16}/> Add question</button>
       </div>
     </details>
-    <label className="activitycheck"><input type="checkbox" checked={config.wishRitual} onChange={e=>update({wishRitual:e.target.checked})}/> Include the interactive New Year wish ritual</label>
   </section>
 }

@@ -1,11 +1,11 @@
 import React, { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Heart, HelpCircle, Sparkles, Star, Check, RotateCcw } from 'lucide-react'
+import { Heart, HelpCircle, Sparkles, Check, RotateCcw } from 'lucide-react'
 import { defaultActivities, type ActivityConfig } from './model'
 
 export function hasActivities(config?:ActivityConfig){
   const a=config||defaultActivities
-  return Boolean(a.notes.length||a.quiz.length||a.wishRitual)
+  return Boolean(a.notes.length||a.quiz.length)
 }
 
 export function ActivityExperience({config,name}:{config?:ActivityConfig;name:string}){
@@ -14,8 +14,6 @@ export function ActivityExperience({config,name}:{config?:ActivityConfig;name:st
   const [question,setQuestion]=useState(0)
   const [answer,setAnswer]=useState<number|null>(null)
   const [quizDone,setQuizDone]=useState(false)
-  const [wish,setWish]=useState('')
-  const [wishMade,setWishMade]=useState(false)
   const reduced=useReducedMotion()
   const q=a.quiz[question]
   const entrance=reduced?false:{opacity:0,y:22}
@@ -48,19 +46,6 @@ export function ActivityExperience({config,name}:{config?:ActivityConfig;name:st
           {answer===q.answer&&<button className="primary" onClick={()=>{if(question===a.quiz.length-1)setQuizDone(true);else{setQuestion(question+1);setAnswer(null)}}}>
             {question===a.quiz.length-1?'Finish quiz':'Next question'}</button>}
         </div>}
-    </motion.section>}
-    {a.wishRitual&&<motion.section className="activitypanel" initial={entrance} whileInView={{opacity:1,y:0}}
-      viewport={{once:true,amount:.12}} transition={{duration:reduced?0:.6}}>
-      <div className="activitypanelhead"><Star size={21}/><div><div className="eyebrow">03 / WISH</div><h2>New Year wish</h2></div></div>
-      <div className="wishritual">{wishMade?<><div className="wishstar"><Star size={38} fill="currentColor"/></div>
-        <h3>Your wish is yours to keep.</h3><p className="wishquote">“{wish}”</p>
-        <button className="secondary" onClick={()=>{setWishMade(false);setWish('')}}>Make another wish</button></>:
-        <form onSubmit={e=>{e.preventDefault();if(wish.trim())setWishMade(true)}}>
-          <p>Write a wish for the year ahead and send it into the stars.</p>
-          <textarea value={wish} maxLength={300} onChange={e=>setWish(e.target.value)} placeholder="Your wish…" required/>
-          <button className="primary" disabled={!wish.trim()}>Send to the stars <Sparkles size={16}/></button>
-          <small>This wish stays in this viewing session.</small>
-        </form>}</div>
     </motion.section>}
   </section>
 }

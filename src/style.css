@@ -707,8 +707,6 @@ h2 { font-size: 24px; letter-spacing: -.8px; margin: 0; }
   color: #f5edf5;
   background: #130f1b;
 }
-.editorpanel .activitycheck { display: flex; align-items: center; gap: 10px; }
-.editorpanel .activitycheck input { width: auto; accent-color: #e9b982; }
 .activityexperience { max-width: 850px; margin: 0 auto; text-align: center; }
 .activityexperience > .eyebrow { justify-content: center; }
 .activityexperience > h1 {
@@ -751,23 +749,10 @@ h2 { font-size: 24px; letter-spacing: -.8px; margin: 0; }
 .revealcard.revealed { background: linear-gradient(140deg, #f2d8ad, #d5a67e); color: #402534; }
 .revealcard > div { display: grid; place-items: center; gap: 10px; }
 .revealcard span { font-size: 14px; line-height: 1.5; }
-.quizcard, .wishritual { max-width: 580px; margin: 0 auto; }
+.quizcard { max-width: 580px; margin: 0 auto; }
 .quizoptions { display: grid; gap: 9px; margin: 18px 0; }
 .quizoptions button.incorrect { border-color: #e18595; background: #4b2536; }
-.quizcomplete, .wishstar { color: var(--gold); }
-.wishritual form { display: grid; gap: 12px; }
-.wishritual textarea {
-  width: 100%;
-  min-height: 100px;
-  color: #f5edf5;
-  background: #130f1b;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 12px;
-  resize: vertical;
-}
-.wishritual form button { justify-self: center; }
-.wishquote { font: italic 22px/1.5 Georgia, serif; color: var(--gold) !important; white-space: pre-wrap; overflow-wrap: anywhere; }
+.quizcomplete { color: var(--gold); }
 @media (max-width: 480px) {
   .notecards { grid-template-columns: 1fr; }
   .revealcard { min-height: 120px; }
@@ -925,9 +910,6 @@ h2 { font-size: 24px; letter-spacing: -.8px; margin: 0; }
 }
 .activitypanelhead .eyebrow { margin-bottom: 4px; }
 .activitypanelhead h2 { color: #fff0df; font-family: Georgia, serif; font-weight: 400; }
-.activitypanel .wishritual form { display: grid; gap: 12px; }
-.activitypanel .wishritual form button { justify-self: center; }
-.activitypanel .wishritual small { color: var(--muted); }
 
 /* Immersive memories and activities */
 .timelinewrap {

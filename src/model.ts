@@ -19,7 +19,7 @@ export const defaultActivities:ActivityConfig = {
     {id:'quiz-1',question:'What makes a memory special?',options:['The people in it','The price of the moment','The number of photos'],answer:0},
     {id:'quiz-2',question:'What are we celebrating today?',options:['A perfect schedule','A new beginning','An early bedtime'],answer:1}
   ],
-  wishRitual:true
+  wishRitual:false
 }
 
 export function selectActivities(config?:ActivityConfig,random:()=>number=Math.random):ActivityConfig {
@@ -30,7 +30,7 @@ export function selectActivities(config?:ActivityConfig,random:()=>number=Math.r
     return mode==='always'||(mode==='chance'&&random()*100<chance)
   }
   return {...source,notes:include('notes')?source.notes:[],quiz:include('quiz')?source.quiz:[],
-    wishRitual:source.wishRitual&&include('wish')}
+    wishRitual:false}
 }
 export type Person = { id:string; surprise:Surprise; published?:boolean }
 export type Workspace = { people:Person[]; selectedId:string; publicUrl?:string }

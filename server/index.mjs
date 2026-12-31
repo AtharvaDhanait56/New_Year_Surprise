@@ -78,6 +78,18 @@ async function saveWorkspace(data) {
   if (store) await store.put('workspace',data)
   else await save(workspaceFile,data)
 }
+async function prunePhotos(candidates) {
+  if (!store || !candidates.size) return 0
+  const used = store.photoNames(await readWorkspace())
+  for (const row of await store.listPublished()) store.photoNames(row.payload,used)
+  const unused = [...candidates].filter(name=>!used.has(name))
+  await store.removePhotos(unused)
+  return unused.length
+}
+async function cleanAfterChange(candidates) {
+  try { await prunePhotos(candidates) }
+  catch (error) { console.error('Photo cleanup failed:',error.message) }
+}
 async function serveFile(res, file, noStore=false) {
   let stat
   try { stat = await fs.stat(file) } catch { return json(res,404,{error:'Not found'}) }
@@ -105,6 +117,11 @@ const server = http.createServer(async (req,res) => {
       await fs.mkdir(dir,{recursive:true})
       await fs.writeFile(path.join(dir,name),image)
       return json(res,200,{src:'/uploads/'+name})
+    }
+    if (route === '/api/clean-unused-photos' && req.method === 'POST') {
+      if (!store) return json(res,400,{error:'Supabase Storage is not configured'})
+      const count = await writeTask(async()=>prunePhotos(await store.listManagedPhotos()))
+      return json(res,200,{removed:count})
     }
     if (route === '/api/import-workspace' && req.method === 'POST') {
       const data = await body(req)
@@ -140,15 +157,27 @@ const server = http.createServer(async (req,res) => {
       } else if (route === '/api/publish-person') {
         if (!idPattern.test(data?.id || '') || typeof data?.surprise?.name !== 'string' ||
           !Array.isArray(data.surprise.photos)) return json(res,400,{error:'Invalid person'})
-        await writeTask(()=>store ? store.put('person:'+data.id,data.surprise) :
-          save(path.join(peopleDir,data.id+'.json'),data.surprise))
+        await writeTask(async()=>{
+          if (store) {
+            const previous = await store.get('person:'+data.id)
+            await store.put('person:'+data.id,data.surprise)
+            await cleanAfterChange(store.photoNames(previous))
+          } else await save(path.join(peopleDir,data.id+'.json'),data.surprise)
+        })
       } else {
         if (!idPattern.test(data?.id || '') || !Array.isArray(data?.workspace?.people) ||
           data.workspace.people.some(p=>p.id===data.id)) return json(res,400,{error:'Invalid workspace'})
         await writeTask(async()=>{
+          const candidates = new Set()
+          if (store) {
+            const previous = await readWorkspace()
+            store.photoNames(previous?.people?.find(p=>p.id===data.id)?.surprise,candidates)
+            store.photoNames(await store.get('person:'+data.id),candidates)
+          }
           await saveWorkspace(data.workspace)
           if (store) await store.remove('person:'+data.id)
           else await fs.rm(path.join(peopleDir,data.id+'.json'),{force:true})
+          if (store) await cleanAfterChange(candidates)
         })
       }
       return json(res,200,{ok:true})

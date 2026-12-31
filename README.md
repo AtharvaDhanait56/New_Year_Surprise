@@ -24,7 +24,9 @@ The first startup seeds the database from `server/seed-workspace.json` and the r
 
 ## How saving works
 
-The workspace and published page documents live in Supabase Postgres. New photos are resized in the browser and uploaded individually to Supabase Storage, with up to three uploads at a time. Saves contain photo URLs, so editing text does not re-upload photos. Removing a photo from a page does not delete the underlying storage object.
+The workspace and published page documents live in Supabase Postgres. New photos are resized in the browser and uploaded individually to Supabase Storage, with up to three uploads at a time. Saves contain photo URLs, so editing text does not re-upload photos.
+
+Deleting a person or replacing a published page removes its photos when no draft or published page still references them. Removing a photo from a draft keeps it if a published page still uses it. Use **Clean unused photos** to remove older unreferenced uploads. Finish uploads and save changes in all open Studio tabs before running cleanup. Cleanup permanently deletes unreferenced app-managed photos from the configured bucket.
 
 The creator is publicly accessible in this version. Anyone who can reach it can read and edit the workspace. Published pages and public bucket images are accessible to anyone with their URLs. Avoid storing private content on a public deployment.
 

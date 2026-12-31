@@ -133,6 +133,18 @@ function App(){
     }catch{setNotice('Could not import the backup. Check the file and try again.')}
     finally{setBusy(false);if(importPicker.current)importPicker.current.value=''}
   }
+  async function cleanUnusedPhotos(){
+    if(!window.confirm('Permanently delete unused photos from the bucket? Finish uploads in all open studio tabs first. Photos used in drafts or published pages will be kept.'))return
+    setBusy(true)
+    try{
+      await send('/api/workspace','PUT',workspace)
+      const response=await fetch('/api/clean-unused-photos',{method:'POST'})
+      if(!response.ok)throw new Error()
+      const result=await response.json() as {removed:number}
+      setNotice('Removed '+result.removed+' unused photo'+(result.removed===1?'':'s')+'.')
+    }catch{setNotice('Could not clean unused photos. Check your Supabase connection and try again.')}
+    finally{setBusy(false)}
+  }
   function peopleList(){
     return <div className="peoplelist">
       {workspace.people.map(p=><div key={p.id} className={'personrow '+(p.id===workspace.selectedId?'active':'')}>
@@ -156,6 +168,7 @@ function App(){
     <div className="actions">
       <button className="secondary" disabled={!loaded||busy} onClick={exportWorkspace}>Export backup</button>
       <button className="secondary" disabled={!loaded||busy} onClick={()=>importPicker.current?.click()}>Import backup</button>
+      <button className="secondary" disabled={!loaded||busy} onClick={()=>void cleanUnusedPhotos()}>Clean unused photos</button>
       <input ref={importPicker} type="file" accept=".json,application/json" hidden
         onChange={e=>{void importWorkspace(e.target.files?.[0]);e.target.value=''}}/>
     </div>

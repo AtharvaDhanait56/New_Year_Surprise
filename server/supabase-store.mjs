@@ -29,6 +29,47 @@ export function createSupabaseStore(env = process.env) {
   async function remove(id) {
     await request(table+'?id=eq.'+encodeURIComponent(id),{method:'DELETE'})
   }
+  async function listPublished() {
+    const rows = []
+    for (let offset = 0; ; offset += 500) {
+      const query = new URLSearchParams({ 'id':'like.person:*', select:'id,payload', order:'id.asc', limit:'500', offset:String(offset) })
+      const page = await (await request(table+'?'+query)).json()
+      rows.push(...page)
+      if (page.length < 500) return rows
+    }
+  }
+  const publicPrefix = url+'/storage/v1/object/public/'+encodeURIComponent(bucket)+'/'
+  function photoNames(value, names = new Set()) {
+    if (!value || typeof value !== 'object') return names
+    if (typeof value.src === 'string' && value.src.startsWith(publicPrefix)) {
+      const name = value.src.slice(publicPrefix.length)
+      if (/^[a-f0-9]{64}\.(jpg|png|webp)$/.test(name)) names.add(name)
+    }
+    for (const item of Object.values(value)) if (item && typeof item === 'object') photoNames(item,names)
+    return names
+  }
+  async function removePhotos(names) {
+    const list = [...names].filter(name=>/^[a-f0-9]{64}\.(jpg|png|webp)$/.test(name))
+    for (let i=0; i<list.length; i+=100) {
+      await request('/storage/v1/object/'+encodeURIComponent(bucket),{
+        method:'DELETE',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({prefixes:list.slice(i,i+100)})
+      })
+    }
+  }
+  async function listManagedPhotos() {
+    const names = new Set()
+    for (let offset=0; ; offset+=100) {
+      const page = await (await request('/storage/v1/object/list/'+encodeURIComponent(bucket),{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({prefix:'',limit:100,offset,sortBy:{column:'name',order:'asc'}})
+      })).json()
+      for (const item of page) {
+        if (item.id && /^[a-f0-9]{64}\.(jpg|png|webp)$/.test(item.name)) names.add(item.name)
+      }
+      if (page.length < 100) return names
+    }
+  }
   async function upload(bytes,type='image/jpeg') {
     const extensions = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}
     const extension = extensions[type]
@@ -58,5 +99,5 @@ export function createSupabaseStore(env = process.env) {
     }
     return result
   }
-  return {get,put,remove,upload,migratePhotos}
+  return {get,put,remove,upload,migratePhotos,listPublished,photoNames,removePhotos,listManagedPhotos}
 }

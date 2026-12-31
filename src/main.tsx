@@ -19,6 +19,7 @@ function App(){
   const [copied,setCopied]=useState(false)
   const [saveStatus,setSaveStatus]=useState('')
   const dialog=useRef<HTMLDialogElement>(null)
+  const importPicker=useRef<HTMLInputElement>(null)
   const writes=useRef<Promise<void>>(Promise.resolve())
   const person=workspace.people.find(p=>p.id===workspace.selectedId)
   const data=person?.surprise||initial
@@ -105,6 +106,33 @@ function App(){
     }catch{setNotice('Could not delete the person. Reload the workspace and try again.')}
     finally{setBusy(false)}
   }
+  async function exportWorkspace(){
+    try{
+      const response=await fetch('/api/export-workspace',{method:'POST',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify(workspace)})
+      if(!response.ok)throw new Error()
+      const url=URL.createObjectURL(await response.blob())
+      const a=document.createElement('a')
+      a.href=url;a.download='midnight-studio-backup.json';a.click()
+      window.setTimeout(()=>URL.revokeObjectURL(url),1000)
+    }catch{setNotice('Could not export the backup. Please try again.')}
+  }
+  async function importWorkspace(file?:File){
+    if(!file)return
+    if(!window.confirm('Replace the current workspace with this backup?'))return
+    setBusy(true)
+    try{
+      const backup=JSON.parse(await file.text()) as Workspace
+      if(!Array.isArray(backup.people))throw new Error()
+      await writes.current.catch(()=>{})
+      const response=await fetch('/api/import-workspace',{method:'POST',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify(backup)})
+      if(!response.ok)throw new Error()
+      setWorkspace(await response.json() as Workspace)
+      setNotice('Backup imported. Publish each person to update their viewing link.')
+    }catch{setNotice('Could not import the backup. Check the file and try again.')}
+    finally{setBusy(false);if(importPicker.current)importPicker.current.value=''}
+  }
   function peopleList(){
     return <div className="peoplelist">
       {workspace.people.map(p=><div key={p.id} className={'personrow '+(p.id===workspace.selectedId?'active':'')}>
@@ -120,11 +148,17 @@ function App(){
   return <div className="shell editor"><Stars/><aside className="sidebar">
     <div className="brand"><div className="brandicon"><Sparkles size={23}/></div><div><strong>Midnight Studio</strong><small>NEW YEAR 2027</small></div></div>
     <div className="navlabel">YOUR PEOPLE</div>{peopleList()}
-    <div className="sidebarfoot"><span className="dot"/> Local editor</div>
+    <div className="sidebarfoot"><span className="dot"/> Creator Studio</div>
   </aside><main className="main">
     <div className="mobilepeople panel editorpanel"><div className="eyebrow"><Users size={15}/> YOUR PEOPLE</div>{peopleList()}</div>
     <div className="topline"><span>STUDIO / {person?.surprise.name.toUpperCase()||'PEOPLE'}</span><span className="yearpill"><Sparkles size={13}/> 2027</span></div>
     {loaded&&<div className="autosavestatus" role="status">{saveStatus}</div>}
+    <div className="actions">
+      <button className="secondary" disabled={!loaded||busy} onClick={exportWorkspace}>Export backup</button>
+      <button className="secondary" disabled={!loaded||busy} onClick={()=>importPicker.current?.click()}>Import backup</button>
+      <input ref={importPicker} type="file" accept=".json,application/json" hidden
+        onChange={e=>{void importWorkspace(e.target.files?.[0]);e.target.value=''}}/>
+    </div>
     {notice&&<div className="notice" role="status">{notice}</div>}
     {person?<>
       <div className="hero"><div className="herocopy"><div className="eyebrow"><span className="dot"/> PERSONAL SURPRISE</div><h1>Made for <em>{data.name||'someone special'}.</em></h1><p>Customize this person’s messages, memories, and New Year experience.</p>

@@ -1,21 +1,32 @@
 # Midnight Studio
 
-A personalized New Year surprise creator and viewing experience. The production server serves both the studio at `/` and published surprises at `/view.html?person=ID`.
+A New Year surprise creator and viewer. The production Node service serves the creator at `/` and published pages at `/view.html?person=ID`.
 
-## Deploy on Render
+## Free Render deployment with Supabase
 
-1. Push this project to your Git repository. Include `server/seed-workspace.json` and `public/people/` if you want the current workspace and published surprises included on first launch. These files contain personal content, so review them before pushing.
-2. In Render, create a Blueprint from the repository using `render.yaml`.
-3. Render builds with `npm ci && npm run build` and starts with `npm start`.
-4. Open the Render service URL to use the creator. Publish a person and copy their link to share it.
+1. Create a Free project at https://supabase.com/dashboard.
+2. Open **SQL Editor**, paste the contents of `supabase-setup.sql`, and run it.
+3. Open **Storage**, create a bucket named `surprise-photos`, and mark it **Public**. Photos in this bucket are publicly viewable by URL.
+4. In the project settings/API keys, copy the Project URL and the server secret key. Keep the secret key in Render's environment settings only.
+5. Push the project to GitHub. In Render, create a **Web Service** from the repository using Node, Free instance, build command `npm ci && npm run build`, and start command `npm start`.
+6. In Render's Environment, set `SUPABASE_URL` to the project URL, `SUPABASE_SECRET_KEY` to the server secret key, and `SUPABASE_BUCKET` to `surprise-photos`. Remove the old `DATA_DIR` variable if present. Optionally set `NODE_VERSION` to `22.16.0`.
+7. Deploy. Open the Render URL, add a person, publish and copy their link.
 
-The Blueprint uses a Starter web service and a 1 GB persistent disk mounted at `/var/data`. These resources may incur charges. The disk stores the workspace and published pages across restarts and deployments. Use a single service instance with this file-based storage.
+The included `render.yaml` also supports a Free Blueprint deployment with the same variables. Supabase Free has database and storage quotas and may pause inactive projects. Check https://supabase.com/pricing for current limits.
 
-For a manually created Web Service, use the same build and start commands, attach a persistent disk at `/var/data`, and set `DATA_DIR=/var/data`. Render supplies `PORT`.
+## Preserve existing data before deploying
 
-## Creator access
+If the old Render service is still running, export its workspace **before** redeploying. On the old version, open `https://YOUR-SERVICE.onrender.com/api/workspace`, copy the complete JSON into a file named `workspace-backup.json`, and save it. If the new version is already running, use **Export backup** in the creator instead.
 
-The creator and its editing endpoints are currently accessible to anyone who can reach the service. Anyone with access can modify or delete surprises and read the workspace. Use a deployment with restricted access if the content needs to remain private. Published viewing links are publicly readable and are not private access controls.
+After the Supabase deployment, select **Import backup**, choose the file and confirm replacement. Embedded photos are uploaded to Supabase during import. Publish each person again to restore their viewing links. Import replaces the current workspace; it does not remove old published links. If the old data has already disappeared and no backup exists, this project cannot recover it.
+
+The first startup seeds the database from `server/seed-workspace.json` and the repository's `public/people/` files if no workspace exists yet. Later deployments do not overwrite the database. Review those files for personal content before pushing.
+
+## How saving works
+
+The workspace and published page documents live in Supabase Postgres. New photos are resized in the browser and uploaded individually to Supabase Storage, with up to three uploads at a time. Saves contain photo URLs, so editing text does not re-upload photos. Removing a photo from a page does not delete the underlying storage object.
+
+The creator is publicly accessible in this version. Anyone who can reach it can read and edit the workspace. Published pages and public bucket images are accessible to anyone with their URLs. Avoid storing private content on a public deployment.
 
 ## Local development
 
@@ -24,19 +35,6 @@ npm ci
 npm run dev
 ```
 
-The Vite development editor saves to `.local/workspace.json` and publishes to `public/people/`. Production uses `DATA_DIR`, or `.data/` locally when unset. The seed workspace and published files are copied only when the production workspace does not yet exist. Later changes in the development workspace do not automatically sync to the deployed disk.
+The Vite development server uses local files and data URLs. For a production-mode test, run `npm run build` and `npm start`. Set the Supabase environment variables in your shell first to use the cloud database. Without them, local production mode uses `.data/`.
 
-To run the production build locally
-
-```powershell
-npm run build
-npm start
-```
-
-Run `node server/smoke-test.mjs` after building to verify production routes, publishing, persistence across restart, and deletion using a temporary directory.
-
-## Using the studio
-
-Add a person, customize messages and themes, add dated photos, and configure surprise activities. Changes save automatically. Select **Publish this person** to update their viewing page, then use **Copy link**. Publishing again updates the same URL. Deleting a person also removes their published page.
-
-Photos are resized to a maximum of 1400 pixels and saved as JPEG data. Keep original photos separately. Activities set to chance are rolled each time the experience opens or replays. Wishes written during viewing stay in that viewing session.
+Run `node server/smoke-test.mjs` after building for the local file-storage smoke test.

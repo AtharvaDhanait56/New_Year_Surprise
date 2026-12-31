@@ -8,8 +8,8 @@ function View(){
   const [error,setError]=useState(false)
   useEffect(()=>{
     const id=new URLSearchParams(location.search).get('person')
-    if(id&&!/^[0-9a-f-]{36}$/i.test(id)){setError(true);return}
-    const file=id?'./people/'+id+'.json':'./surprise.json'
+    if(!id||!/^[0-9a-f-]{36}$/i.test(id)){setError(true);return}
+    const file='./people/'+id+'.json'
     fetch(file,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error();return r.json()}).then(setData).catch(()=>setError(true))
   },[])
   if(error)return <main className="experience"><p>This surprise could not be loaded. Please try again.</p></main>

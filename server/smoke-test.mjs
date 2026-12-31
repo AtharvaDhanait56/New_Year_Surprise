@@ -29,6 +29,12 @@ async function stop() {
 try {
   let base = await start()
   for (const route of ['/','/view.html']) assert.equal((await fetch(base+route)).status,200)
+  const photoResponse = await fetch(base+'/api/photos',{
+    method:'POST',headers:{'Content-Type':'image/jpeg'},body:Buffer.from([255,216,255,217])
+  })
+  assert.equal(photoResponse.status,200)
+  const {src} = await photoResponse.json()
+  assert.equal((await fetch(base+src)).status,200)
   const id = randomUUID()
   const surprise = {name:'Test',photos:[]}
   const workspace = {people:[{id,surprise}],selectedId:id}

@@ -11,7 +11,12 @@ async function readPhoto(file:File,date:string):Promise<Photo>{
   canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale)
   const ctx=canvas.getContext('2d');if(!ctx){bitmap.close();throw new Error('Image processing unavailable.')}
   ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close()
-  return {id:crypto.randomUUID(),date,title:'',caption:'',src:canvas.toDataURL('image/jpeg',.82)}
+  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(
+    value=>value?resolve(value):reject(new Error('Could not process photo.')),'image/jpeg',.82))
+  const response=await fetch('/api/photos',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob})
+  if(!response.ok)throw new Error('Photo upload failed. Please try again.')
+  const {src}=await response.json() as {src:string}
+  return {id:crypto.randomUUID(),date,title:'',caption:'',src}
 }
 
 function UploadDialog({date,onClose,onAdd,remaining}:{date:string;onClose:()=>void;onAdd:(p:Photo[])=>void;remaining:number}){
@@ -20,15 +25,20 @@ function UploadDialog({date,onClose,onAdd,remaining}:{date:string;onClose:()=>vo
   const [chosen,setChosen]=useState(date||new Date().toLocaleDateString('sv-SE'))
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
+  const [progress,setProgress]=useState({done:0,total:0})
   useEffect(()=>{dialog.current?.showModal()},[])
   async function importFiles(files:FileList|null){
     if(!files?.length)return
     setError('')
     if(files.length>remaining){setError('You can add '+remaining+' more photos.');return}
-    setBusy(true)
+    setBusy(true);setProgress({done:0,total:files.length})
     try{
       const added:Photo[]=[]
-      for(const file of Array.from(files))added.push(await readPhoto(file,chosen))
+      const list=Array.from(files)
+      for(let i=0;i<list.length;i+=3){
+        const batch=await Promise.all(list.slice(i,i+3).map(file=>readPhoto(file,chosen)))
+        added.push(...batch);setProgress({done:added.length,total:list.length})
+      }
       onAdd(added);onClose()
     }catch(e){setError(e instanceof Error?e.message:'Could not add photos.')}
     finally{setBusy(false)}
@@ -43,6 +53,7 @@ function UploadDialog({date,onClose,onAdd,remaining}:{date:string;onClose:()=>vo
       <input ref={picker} type="file" hidden multiple accept="image/jpeg,image/png,image/webp"
         onChange={e=>{void importFiles(e.target.files);e.target.value=''}}/>
       <button className="primary" disabled={busy||!chosen}><ImagePlus size={17}/> {busy?'Adding photos…':'Choose photos'}</button>
+      {busy&&<p role="status">Uploaded {progress.done} of {progress.total} photos</p>}
       {error&&<p className="notice" role="alert">{error}</p>}
     </form>
   </dialog>
@@ -75,14 +86,13 @@ export function MemoryEditor({photos,captions,onChange,disabled}:{photos:Photo[]
   return <section className="panel editorpanel memories">
     <div className="eyebrow">03 / OUR MEMORIES</div><h2>Memory timeline</h2>
     <p className="muted">Choose a date first, then select one or more photos. Photos with the same date stay together.</p>
-    <div className="actions"><button className="primary" disabled={disabled||photos.length>=20} onClick={()=>setUpload('')}><ImagePlus size={18}/> Add dated photos</button></div>
-    {photos.length>=20&&<p className="muted">The project has reached its 20-photo limit.</p>}
+    <div className="actions"><button className="primary" disabled={disabled} onClick={()=>setUpload('')}><ImagePlus size={18}/> Add dated photos</button></div>
     {groups.map(group=>{
       const setting=captions[group.date]||{mode:'individual' as const,caption:''}
       return <section className="editgroup" key={group.date||'undated'}>
       <div className="editgrouphead">
         <div><div className="eyebrow"><CalendarDays size={14}/> MEMORY GROUP</div><h3>{formatMemoryDate(group.date)}</h3></div>
-        <button className="secondary" disabled={disabled||photos.length>=20} onClick={()=>setUpload(group.date)}><ImagePlus size={16}/> Add to date</button>
+        <button className="secondary" disabled={disabled} onClick={()=>setUpload(group.date)}><ImagePlus size={16}/> Add to date</button>
       </div>
       <label className="groupdate">Change group date<input type="date" value={group.date}
         onChange={e=>changeDate(group.date,e.target.value)}/></label>
@@ -105,6 +115,6 @@ export function MemoryEditor({photos,captions,onChange,disabled}:{photos:Photo[]
         </div>
       </article>)}</div>
     </section>})}
-    {upload!==null&&<UploadDialog date={upload} remaining={20-photos.length} onClose={()=>setUpload(null)} onAdd={added=>setPhotos([...photos,...added])}/>}
+    {upload!==null&&<UploadDialog date={upload} remaining={Infinity} onClose={()=>setUpload(null)} onAdd={added=>setPhotos([...photos,...added])}/>}
   </section>
 }

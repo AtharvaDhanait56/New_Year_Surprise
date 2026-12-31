@@ -926,14 +926,18 @@ h2 { font-size: 24px; letter-spacing: -.8px; margin: 0; }
 .datebrowser .collagephoto:first-child:nth-last-child(2) ~ .collagephoto { width: 36%; }
 .activityexperience {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(12px, 2vw, 30px);
-  align-items: start;
+  align-items: stretch;
 }
 .activityexperience > .eyebrow, .activityexperience > h1, .activityexperience > p { grid-column: 1 / -1; }
 .activityexperience > h1, .activityexperience > p { margin: 0; }
 .activityexperience .activitypanel { margin: 0; min-width: 0; height: 100%; }
+.activityexperience .activitypanel:only-of-type { grid-column: 1 / -1; }
 .activityexperience .notecards { grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr)); }
+@media (max-width: 760px) {
+  .activityexperience { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Full-screen New Year finale */
 .finalexperience {
